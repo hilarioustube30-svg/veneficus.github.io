@@ -1,0 +1,225 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veneficus</title>
+    <link rel="icon" href="img/favicon_io/favicon-32x32.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Roboto:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(to bottom, #0B0033, #1a004d);
+            position: relative;
+            overflow-x: hidden;
+            font-family: 'Roboto', sans-serif;
+        }
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+        }
+        /* Estrellas animadas */
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 5s infinite ease-in-out;
+            opacity: 0.7;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.4; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        /* Humo animado con más complejidad */
+        .smoke {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.15), transparent);
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: drift 25s infinite ease-in-out;
+            opacity: 0.5;
+        }
+        @keyframes drift {
+            0% { transform: translate(0, 0) rotate(0deg); opacity: 0.5; }
+            50% { transform: translate(50vw, 30vh) rotate(180deg); opacity: 0.2; }
+            100% { transform: translate(100vw, 60vh) rotate(360deg); opacity: 0.5; }
+        }
+        /* Tarjetas de productos con hover */
+        .product-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+        }
+        /* Botones con gradiente */
+        .btn-add {
+            background: linear-gradient(to right, #0B0033, #2a005e);
+            transition: background 0.3s ease;
+        }
+        .btn-add:hover {
+            background: linear-gradient(to right, #2a005e, #0B0033);
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen flex flex-col">
+    <!-- Fondo de estrellas y humo -->
+    <div class="stars" id="stars"></div>
+    <div class="smoke" style="top: 5%; left: 10%; animation-delay: 0s;"></div>
+    <div class="smoke" style="top: 30%; left: 50%; animation-delay: -8s;"></div>
+    <div class="smoke" style="top: 60%; left: 20%; animation-delay: -15s;"></div>
+    <div class="smoke" style="top: 80%; left: 70%; animation-delay: -5s;"></div>
+
+    <!-- Encabezado optimizado para mobile -->
+    <header class="bg-[#0B0033]/90 backdrop-blur-md p-4 sticky top-0 z-20 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <img src="https://via.placeholder.com/48?text=Silueta" alt="Silueta Misteriosa" class="h-10 w-10 object-cover rounded-full">
+                <h1 class="text-xl md:text-2xl font-bold">Veneficus</h1>
+            </div>
+            <nav class="flex space-x-4 text-sm md:text-base">
+                <a href="#" class="hover:underline">Inicio</a>
+                <a href="cart.html" class="hover:underline">Carrito</a>
+                <a href="#" class="hover:underline">Contacto</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Sección principal con productos, mobile-first -->
+    <main class="flex-grow container mx-auto py-6 px-4 md:py-12 z-10 relative">
+        <h2 class="text-2xl md:text-3xl font-bold text-center mb-8 md:mb-12">Artículos Exclusivos</h2>
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <!-- Producto 1 -->
+            <div class="product-card bg-[#1a004d]/80 backdrop-blur-sm rounded-xl shadow-xl p-5 md:p-6 overflow-hidden">
+                <img src="img/You are a professional product photography consultant specializing in enhancing product images through detailed photography prompts Your task is to create One detailed text-to-image prompt that transforms.png" alt="Reloj Antiguo" class="w-full h-48 md:h-56 object-cover rounded-lg mb-4 transform transition duration-300 hover:scale-105">
+                <h3 class="text-lg md:text-xl font-semibold mb-2">Mensaje</h3>
+                <p class="text-gray-300 mb-4">$436</p>
+                <button class="btn-add w-full text-white px-4 py-2 rounded-lg font-medium" onclick="addToCart('Reloj Antiguo', 49.99)">Añadir al Carrito</button>
+            </div>
+            <!-- Producto 2 -->
+            <div class="product-card bg-[#1a004d]/80 backdrop-blur-sm rounded-xl shadow-xl p-5 md:p-6 overflow-hidden">
+                <img src="img/muhameds.png" alt="Joya Oculta" class="w-full h-48 md:h-56 object-cover rounded-lg mb-4 transform transition duration-300 hover:scale-105">
+                <h3 class="text-lg md:text-xl font-semibold mb-2">al siguiente</h3>
+                <p class="text-gray-300 mb-4">$116</p>
+                <button class="btn-add w-full text-white px-4 py-2 rounded-lg font-medium" onclick="addToCart('Joya Oculta', 29.99)">Añadir al Carrito</button>
+            </div>
+            <!-- Producto 3 -->
+            <div class="product-card bg-[#1a004d]/80 backdrop-blur-sm rounded-xl shadow-xl p-5 md:p-6 overflow-hidden">
+                <img src="img/Besos.png" alt="Libro Enigmático" class="w-full h-48 md:h-56 object-cover rounded-lg mb-4 transform transition duration-300 hover:scale-105">
+                <h3 class="text-lg md:text-xl font-semibold mb-2">numero</h3>
+                <p class="text-gray-300 mb-4">$31.15</p>
+                <button class="btn-add w-full text-white px-4 py-2 rounded-lg font-medium" onclick="addToCart('Libro Enigmático', 79.99)">Añadir al Carrito</button>
+            </div>
+             <!-- Producto 4 -->
+            <div class="product-card bg-[#1a004d]/80 backdrop-blur-sm rounded-xl shadow-xl p-5 md:p-6 overflow-hidden">
+                <img src="img/cleancarts.png" alt="Libro Enigmático" class="w-full h-48 md:h-56 object-cover rounded-lg mb-4 transform transition duration-300 hover:scale-105">
+                <h3 class="text-lg md:text-xl font-semibold mb-2">Mensaje</h3>
+                <p class="text-gray-300 mb-4">$436</p>
+                <button class="btn-add w-full text-white px-4 py-2 rounded-lg font-medium" onclick="addToCart('Reloj Antiguo', 49.99)">Añadir al Carrito</button>
+            </div>
+            <!-- Producto 5 -->
+            <div class="product-card bg-[#1a004d]/80 backdrop-blur-sm rounded-xl shadow-xl p-5 md:p-6 overflow-hidden">
+                <img src="img/fryd.png" alt="Reloj Antiguo" class="w-full h-48 md:h-56 object-cover rounded-lg mb-4 transform transition duration-300 hover:scale-105">
+                <h3 class="text-lg md:text-xl font-semibold mb-2">al siguiente</h3>
+                <p class="text-gray-300 mb-4">$116</p>
+                <button class="btn-add w-full text-white px-4 py-2 rounded-lg font-medium" onclick="addToCart('Reloj Antiguo', 49.99)">Añadir al Carrito</button>
+            </div>
+            <!-- Producto 6 -->
+            <div class="product-card bg-[#1a004d]/80 backdrop-blur-sm rounded-xl shadow-xl p-5 md:p-6 overflow-hidden">
+                <img src="img/cake3g.png" alt="Reloj Antiguo" class="w-full h-48 md:h-56 object-cover rounded-lg mb-4 transform transition duration-300 hover:scale-105">
+                <h3 class="text-lg md:text-xl font-semibold mb-2">numero</h3>
+                <p class="text-gray-300 mb-4">$31.15</p>
+                <button class="btn-add w-full text-white px-4 py-2 rounded-lg font-medium" onclick="addToCart('Reloj Antiguo', 49.99)">Añadir al Carrito</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="bg-[#0B0033]/90 backdrop-blur-md p-4 z-20 shadow-md mt-auto">
+        <div class="container mx-auto text-center text-sm md:text-base">
+            <p>manda mensaje al numero anterior</p>
+            <p>&copy; 2025 Veneficus. Todos los derechos reservados.</p>
+            <p class="mt-2">Contáctanos: <a href="to Evil:contacto@veneficus.com" class="underline hover:text-gray-300">contacto@veneficus.com</a></p>
+        </div>
+    </footer>
+
+    <script>
+        // Generar estrellas dinámicamente con variación
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 150; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            const size = Math.random() * 3 + 1;
+            star.style.width = `${size}px`;
+            star.style.height = `${size}px`;
+            star.style.top = `${Math.random() * 100}%`;
+            star.style.left = `${Math.random() * 100}%`;
+            star.style.animationDelay = `${Math.random() * 5}s`;
+            star.style.animationDuration = `${Math.random() * 3 + 3}s`;
+            starsContainer.appendChild(star);
+        }
+
+        // Función para añadir al carrito
+        function addToCart(productName, price) {
+            let cart = JSON.parse(localStorage.getItem('cart')) || [];
+            let product = cart.find(item => item.name === productName);
+            if (product) {
+                product.quantity += 1;
+            } else {
+                cart.push({ name: productName, price: price, quantity: 1 });
+            }
+            localStorage.setItem('cart', JSON.stringify(cart));
+            alert(`¡${productName} añadido al carrito!`);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carrito - Veneficus</title>
+    <link rel="icon" href="img/favicon_io/favicon-32x32.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Roboto:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(to bottom, #0B0033, #1a004d);
+            position: relative;
+            overflow-x: hidden;
+            font-family: 'Roboto', sans-serif;
+        }
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+        }
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 5s infinite ease-in-out;
+            opacity: 0.7;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.4; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        .smoke {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.15), transparent);
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: drift 25s infinite ease-in-out;
+            opacity: 0.5;
+        }
+        @keyframes drift {
+            0% { transform: translate(0, 0) rotate(0deg); opacity: 0.5; }
+            50% { transform: translate(50vw, 30vh) rotate(180deg); opacity: 0.2; }
+            100% { transform: translate(100vw, 60vh) rotate(360deg); opacity: 0.5; }
+        }
+        /* Tabla con hover */
+        tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transition: background 0.2s ease;
+        }
+        .btn-clear {
+            background: linear-gradient(to right, #7f1d1d, #b91c1c);
+        }
+        .btn-clear:hover {
+            background: linear-gradient(to right, #b91c1c, #7f1d1d);
+        }
+        .btn-checkout {
+            background: linear-gradient(to right, #0B0033, #2a005e);
+        }
+        .btn-checkout:hover {
+            background: linear-gradient(to right, #2a005e, #0B0033);
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen flex flex-col">
+    <!-- Fondo de estrellas y humo -->
+    <div class="stars" id="stars"></div>
+    <div class="smoke" style="top: 5%; left: 10%; animation-delay: 0s;"></div>
+    <div class="smoke" style="top: 30%; left: 50%; animation-delay: -8s;"></div>
+    <div class="smoke" style="top: 60%; left: 20%; animation-delay: -15s;"></div>
+    <div class="smoke" style="top: 80%; left: 70%; animation-delay: -5s;"></div>
+
+    <!-- Encabezado -->
+    <header class="bg-[#0B0033]/90 backdrop-blur-md p-4 sticky top-0 z-20 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <img src="https://via.placeholder.com/48?text=Silueta" alt="Silueta Misteriosa" class="h-10 w-10 object-cover rounded-full">
+                <h1 class="text-xl md:text-2xl font-bold">Veneficus</h1>
+            </div>
+            <nav class="flex space-x-4 text-sm md:text-base">
+                <a href="index.html" class="hover:underline">Volver</a>
+                <a href="#" class="hover:underline">Contacto</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Sección del carrito, mobile-first -->
+    <main class="flex-grow container mx-auto py-6 px-4 md:py-12 z-10 relative">
+        <h2 class="text-2xl md:text-3xl font-bold text-center mb-8 md:mb-12">Tu Carrito</h2>
+        <div id="cart-items" class="bg-[#1a004d]/80 backdrop-blur-sm rounded-xl shadow-xl p-5 md:p-6">
+            <p id="empty-cart" class="text-gray-300 text-center hidden">El carrito está vacío.</p>
+            <div class="overflow-x-auto">
+                <table id="cart-table" class="w-full text-left text-sm md:text-base">
+                    <thead>
+                        <tr class="border-b border-gray-500">
+                            <th class="py-3 px-2">Producto</th>
+                            <th class="py-3 px-2">Precio</th>
+                            <th class="py-3 px-2">Cantidad</th>
+                            <th class="py-3 px-2">Subtotal</th>
+                            <th class="py-3 px-2">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cart-body"></tbody>
+                </table>
+            </div>
+            <div class="mt-6 flex justify-end">
+                <p class="text-lg md:text-xl font-semibold">Total: <span id="cart-total">$0.00</span></p>
+            </div>
+            <div class="mt-4 flex flex-col md:flex-row justify-end space-y-3 md:space-y-0 md:space-x-4">
+                <button id="clear-cart" class="btn-clear text-white px-4 py-2 rounded-lg font-medium w-full md:w-auto">Vaciar Carrito</button>
+                <button id="checkout" class="btn-checkout text-white px-4 py-2 rounded-lg font-medium w-full md:w-auto">Finalizar Compra</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="bg-[#0B0033]/90 backdrop-blur-md p-4 z-20 shadow-md mt-auto">
+        <div class="container mx-auto text-center text-sm md:text-base">
+            <p>Manda mensaje para ver el menu</p>
+            <p>&copy; 2025 Veneficus. Todos los derechos reservados.</p>
+            <p class="mt-2">Contáctanos: <a href="mailto:contacto@veneficus.com" class="underline hover:text-gray-300">contacto@veneficus.com</a></p>
+        </div>
+    </footer>
+
+    <script>
+        // Generar estrellas
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 150; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            const size = Math.random() * 3 + 1;
+            star.style.width = `${size}px`;
+            star.style.height = `${size}px`;
+            star.style.top = `${Math.random() * 100}%`;
+            star.style.left = `${Math.random() * 100}%`;
+            star.style.animationDelay = `${Math.random() * 5}s`;
+            star.style.animationDuration = `${Math.random() * 3 + 3}s`;
+            starsContainer.appendChild(star);
+        }
+
+        // Cargar carrito
+        function loadCart() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            const cartBody = document.getElementById('cart-body');
+            const cartTotal = document.getElementById('cart-total');
+            const emptyCartMessage = document.getElementById('empty-cart');
+            const cartTable = document.getElementById('cart-table');
+
+            cartBody.innerHTML = '';
+            let total = 0;
+
+            if (cart.length === 0) {
+                emptyCartMessage.classList.remove('hidden');
+                cartTable.classList.add('hidden');
+                cartTotal.textContent = '$0.00';
+                return;
+            }
+
+            emptyCartMessage.classList.add('hidden');
+            cartTable.classList.remove('hidden');
+
+            cart.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-500';
+                row.innerHTML = `
+                    <td class="py-3 px-2">${item.name}</td>
+                    <td class="py-3 px-2">$${item.price.toFixed(2)}</td>
+                    <td class="py-3 px-2">${item.quantity}</td>
+                    <td class="py-3 px-2">$${(item.price * item.quantity).toFixed(2)}</td>
+                    <td class="py-3 px-2">
+                        <button class="text-red-400 hover:text-red-600 underline" onclick="removeFromCart(${index})">Eliminar</button>
+                    </td>
+                `;
+                cartBody.appendChild(row);
+                total += item.price * item.quantity;
+            });
+
+            cartTotal.textContent = `$${total.toFixed(2)}`;
+        }
+
+        // Eliminar item
+        function removeFromCart(index) {
+            let cart = JSON.parse(localStorage.getItem('cart')) || [];
+            cart.splice(index, 1);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            loadCart();
+        }
+
+        // Vaciar carrito
+        document.getElementById('clear-cart').addEventListener('click', () => {
+            localStorage.removeItem('cart');
+            loadCart();
+        });
+
+        // Finalizar (simulación)
+        document.getElementById('checkout').addEventListener('click', () => {
+            alert('¡Gracias por tu compra! Esto es una simulación.');
+            localStorage.removeItem('cart');
+            loadCart();
+        });
+
+        window.onload = loadCart;
+    </script>
+</body>
+</html>
